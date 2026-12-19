@@ -10,7 +10,9 @@ use clash_dash_tui::{run, App};
 async fn main() -> Result<()> {
     let controller = env::var("CLASH_DASH_CONTROLLER")
         .or_else(|_| env::var("CLASH_DASH_CONTROLLER_UNIX").map(|path| format!("unix://{path}")))
-        .unwrap_or_else(|_| "http://127.0.0.1:9090".to_owned());
+        .unwrap_or_else(|_| {
+            discover_controller().unwrap_or_else(|| "http://127.0.0.1:9090".to_owned())
+        });
     let mut app = App::default();
     let config = ControllerConfig::new(controller)?;
     app = app.with_client(MihomoClient::new(config)?);
@@ -51,4 +53,19 @@ async fn main() -> Result<()> {
 
     let _ = run(app).await?;
     Ok(())
+}
+
+fn discover_controller() -> Option<String> {
+    let home = env::var_os("HOME").map(PathBuf::from)?;
+    let candidates = [
+        home.join(".config/bowel/core/mihomo.sock"),
+        env::var_os("XDG_RUNTIME_DIR")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from("/run/user"))
+            .join("mihomo.sock"),
+    ];
+    candidates
+        .into_iter()
+        .find(|path| path.exists())
+        .map(|path| format!("unix://{}", path.display()))
 }
