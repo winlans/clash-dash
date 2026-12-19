@@ -10,6 +10,22 @@ Clash Dash 是一个面向 Mihomo（Clash Meta）的 TUI 管理项目，Web 管�
 
 开发计划见 [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md)。
 
+## 运行 TUI
+
+默认连接 `http://127.0.0.1:9090`，本地数据保存在 `data/clash-dash.db`。
+
+```bash
+cargo run -p clash-dash
+```
+
+可以通过环境变量覆盖连接地址和数据目录。
+
+```bash
+CLASH_DASH_CONTROLLER=http://127.0.0.1:9090 \
+CLASH_DASH_DATA_DIR=$HOME/.local/share/clash-dash \
+cargo run -p clash-dash
+```
+
 ## 预期目录
 
 - `server` Rust 管理服务与 Mihomo 适配层

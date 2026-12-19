@@ -34,6 +34,16 @@ pub struct Store {
     conn: Connection,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct Subscription {
+    pub id: String,
+    pub name: String,
+    pub url: Option<String>,
+    pub enabled: bool,
+    pub updated_at: String,
+    pub metadata: Option<serde_json::Value>,
+}
+
 impl Store {
     pub fn open(path: impl AsRef<Path>) -> Result<Self, StorageError> {
         let path = path.as_ref();
@@ -106,6 +116,33 @@ impl Store {
                         )
                     })?,
                 success: r.get::<_, i64>(6)? != 0,
+            })
+        })?;
+        Ok(rows.collect::<Result<Vec<_>, _>>()?)
+    }
+
+    pub fn subscriptions(&self) -> Result<Vec<Subscription>, StorageError> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, name, url, enabled, updated_at, metadata FROM subscriptions ORDER BY name",
+        )?;
+        let rows = stmt.query_map([], |r| {
+            let metadata: Option<String> = r.get(5)?;
+            Ok(Subscription {
+                id: r.get(0)?,
+                name: r.get(1)?,
+                url: r.get(2)?,
+                enabled: r.get::<_, i64>(3)? != 0,
+                updated_at: r.get(4)?,
+                metadata: metadata
+                    .map(|value| serde_json::from_str(&value))
+                    .transpose()
+                    .map_err(|error| {
+                        rusqlite::Error::FromSqlConversionFailure(
+                            5,
+                            rusqlite::types::Type::Text,
+                            Box::new(error),
+                        )
+                    })?,
             })
         })?;
         Ok(rows.collect::<Result<Vec<_>, _>>()?)

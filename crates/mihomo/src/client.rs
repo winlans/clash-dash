@@ -102,6 +102,16 @@ impl MihomoClient {
         .map(|_| ())
     }
 
+    pub async fn set_mode(&self, mode: &str) -> Result<()> {
+        self.request::<Value, _>(
+            Method::PUT,
+            "/configs",
+            Some(&serde_json::json!({"mode": mode})),
+        )
+        .await
+        .map(|_| ())
+    }
+
     pub async fn connections(&self) -> Result<Value> {
         self.request(Method::GET, "/connections", None::<&()>).await
     }

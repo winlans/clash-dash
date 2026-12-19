@@ -16,7 +16,7 @@
 | T1 | Mihomo 核心适配 | 子 Agent A | 已完成 | 进程管理、External Controller 客户端 |
 | T2 | TUI 框架 | 子 Agent B | 已完成 | 终端事件循环、页面路由、总览页骨架 |
 | T3 | 配置与存储 | 子 Agent C | 已完成 | Serde 配置模型、SQLite、备份恢复 |
-| T4 | TUI 业务页面 | 主 Agent | 待开始 | 节点、路由、订阅、日志和连接页面 |
+| T4 | TUI 业务页面 | 主 Agent | 进行中 | 节点、路由、订阅、日志和连接页面 |
 | T5 | 网络能力 | 主 Agent | 待开始 | 系统代理、TUN、DNS、LAN 和额外端口 |
 | T6 | Web 管理端 | 后续阶段 | 暂缓 | Axum API、Web UI |
 

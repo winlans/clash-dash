@@ -193,6 +193,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "clash-dash"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "clash-dash-mihomo",
+ "clash-dash-storage",
+ "clash-dash-tui",
+ "tokio",
+ "url",
+]
+
+[[package]]
 name = "clash-dash-config"
 version = "0.1.0"
 dependencies = [
@@ -230,8 +242,12 @@ name = "clash-dash-tui"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "clash-dash-config",
+ "clash-dash-mihomo",
+ "clash-dash-storage",
  "crossterm",
  "ratatui",
+ "serde_json",
  "tokio",
 ]
 
