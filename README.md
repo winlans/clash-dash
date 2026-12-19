@@ -26,6 +26,14 @@ CLASH_DASH_DATA_DIR=$HOME/.local/share/clash-dash \
 cargo run -p clash-dash
 ```
 
+如果希望由 Clash Dash 负责启动 Mihomo，可以额外提供核心二进制和配置文件。
+
+```bash
+CLASH_DASH_MIHOMO_BIN=/path/to/mihomo \
+CLASH_DASH_MIHOMO_CONFIG=/path/to/config.yaml \
+cargo run -p clash-dash
+```
+
 ## 预期目录
 
 - `server` Rust 管理服务与 Mihomo 适配层

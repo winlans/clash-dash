@@ -1,7 +1,7 @@
 use std::{env, path::PathBuf};
 
 use anyhow::Result;
-use clash_dash_mihomo::{ControllerConfig, MihomoClient};
+use clash_dash_mihomo::{ControllerConfig, MihomoClient, MihomoProcess, MihomoProcessConfig};
 use clash_dash_storage::Store;
 use clash_dash_tui::{run, App};
 
@@ -12,6 +12,16 @@ async fn main() -> Result<()> {
     let mut app = App::default();
     let config = ControllerConfig::new(controller)?;
     app = app.with_client(MihomoClient::new(config)?);
+
+    if let (Some(binary), Some(config_path)) = (
+        env::var_os("CLASH_DASH_MIHOMO_BIN"),
+        env::var_os("CLASH_DASH_MIHOMO_CONFIG"),
+    ) {
+        app = app.with_process(MihomoProcess::new(MihomoProcessConfig::new(
+            PathBuf::from(binary),
+            PathBuf::from(config_path),
+        )));
+    }
 
     let data_dir = env::var_os("CLASH_DASH_DATA_DIR")
         .map(PathBuf::from)

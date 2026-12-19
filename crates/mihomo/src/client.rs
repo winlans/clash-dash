@@ -1,8 +1,10 @@
 use crate::error::{Error, Result};
+use futures_util::StreamExt;
 use reqwest::{Client, Method, RequestBuilder};
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use serde_json::Value;
 use std::time::Duration;
+use tokio_tungstenite::connect_async;
 use url::Url;
 
 #[derive(Debug, Clone)]
@@ -121,6 +123,39 @@ impl MihomoClient {
         self.request::<Value, _>(Method::DELETE, &path, None::<&()>)
             .await
             .map(|_| ())
+    }
+
+    pub async fn logs(&self, limit: usize) -> Result<Vec<String>> {
+        let mut url = self.config.base_url.clone();
+        let scheme = match url.scheme() {
+            "https" => "wss",
+            _ => "ws",
+        };
+        url.set_scheme(scheme)
+            .map_err(|_| Error::InvalidState("invalid websocket scheme".to_owned()))?;
+        url.set_path("/logs");
+        let mut request =
+            tokio_tungstenite::tungstenite::http::Request::builder().uri(url.as_str());
+        if let Some(secret) = &self.config.secret {
+            request = request.header("Authorization", format!("Bearer {secret}"));
+        }
+        let request = request
+            .body(())
+            .map_err(|error| Error::InvalidState(error.to_string()))?;
+        let (mut socket, _) = connect_async(request)
+            .await
+            .map_err(|error| Error::InvalidState(error.to_string()))?;
+        let mut lines = Vec::new();
+        while lines.len() < limit {
+            let message = tokio::time::timeout(Duration::from_millis(250), socket.next()).await;
+            let Some(Ok(message)) = message.ok().flatten() else {
+                break;
+            };
+            if let Ok(text) = message.into_text() {
+                lines.push(text.to_string());
+            }
+        }
+        Ok(lines)
     }
 
     pub async fn config(&self) -> Result<Value> {

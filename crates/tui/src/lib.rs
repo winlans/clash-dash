@@ -8,7 +8,7 @@ use std::io::{self, Stdout};
 use std::time::{Duration, Instant};
 
 use anyhow::{anyhow, Result};
-use clash_dash_mihomo::{MihomoClient, ProxyGroup};
+use clash_dash_mihomo::{MihomoClient, MihomoProcess, ProxyGroup};
 use clash_dash_storage::{Store, Subscription};
 use crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use crossterm::execute;
@@ -91,6 +91,7 @@ pub struct AppState {
     pub subscriptions: Vec<Subscription>,
     pub connections: Vec<ConnectionSummary>,
     pub version: String,
+    pub log_lines: Vec<String>,
     pub last_error: Option<String>,
 }
 
@@ -107,6 +108,7 @@ impl Default for AppState {
             subscriptions: Vec::new(),
             connections: Vec::new(),
             version: String::new(),
+            log_lines: Vec::new(),
             last_error: None,
         }
     }
@@ -115,6 +117,7 @@ impl Default for AppState {
 pub struct Runtime {
     pub client: Option<MihomoClient>,
     pub store: Option<Store>,
+    pub process: Option<MihomoProcess>,
 }
 
 impl Default for Runtime {
@@ -122,6 +125,7 @@ impl Default for Runtime {
         Self {
             client: None,
             store: None,
+            process: None,
         }
     }
 }
@@ -140,6 +144,8 @@ pub struct App {
     pub status_message: String,
     pub selected_route: usize,
     pub selected_node: usize,
+    pub selected_connection: usize,
+    pub selected_subscription: usize,
     pub runtime: Runtime,
 }
 
@@ -153,6 +159,8 @@ impl Default for App {
             status_message: "按 q 退出，Tab 切换页面，r 刷新".to_owned(),
             selected_route: 0,
             selected_node: 0,
+            selected_connection: 0,
+            selected_subscription: 0,
             runtime: Runtime::default(),
         }
     }
@@ -172,13 +180,37 @@ impl App {
                 self.status_message = "已请求刷新".to_owned();
             }
             AppEvent::Key(KeyCode::Down) => {
-                if !self.state.routes.is_empty() {
+                if self.page == Page::Connections {
+                    if !self.state.connections.is_empty() {
+                        self.selected_connection =
+                            (self.selected_connection + 1) % self.state.connections.len();
+                    }
+                } else if self.page == Page::Providers {
+                    if !self.state.subscriptions.is_empty() {
+                        self.selected_subscription =
+                            (self.selected_subscription + 1) % self.state.subscriptions.len();
+                    }
+                } else if !self.state.routes.is_empty() {
                     self.selected_route = (self.selected_route + 1) % self.state.routes.len();
                     self.selected_node = 0;
                 }
             }
             AppEvent::Key(KeyCode::Up) => {
-                if !self.state.routes.is_empty() {
+                if self.page == Page::Connections {
+                    if !self.state.connections.is_empty() {
+                        self.selected_connection = self
+                            .selected_connection
+                            .checked_sub(1)
+                            .unwrap_or(self.state.connections.len() - 1);
+                    }
+                } else if self.page == Page::Providers {
+                    if !self.state.subscriptions.is_empty() {
+                        self.selected_subscription = self
+                            .selected_subscription
+                            .checked_sub(1)
+                            .unwrap_or(self.state.subscriptions.len() - 1);
+                    }
+                } else if !self.state.routes.is_empty() {
                     self.selected_route = self
                         .selected_route
                         .checked_sub(1)
@@ -200,6 +232,11 @@ impl App {
         self
     }
 
+    pub fn with_process(mut self, process: MihomoProcess) -> Self {
+        self.runtime.process = Some(process);
+        self
+    }
+
     pub async fn refresh(&mut self) {
         self.state.last_error = None;
         if let Some(store) = self.runtime.store.as_ref() {
@@ -214,12 +251,65 @@ impl App {
         };
         if let Err(error) = self.refresh_from_client(&client).await {
             self.state.connected = false;
-            self.state.last_error = Some(error.to_string());
+            self.set_error(error.to_string());
         } else {
             self.state.connected = true;
             self.status_message = "已刷新 Mihomo 状态".to_owned();
         }
         self.last_refresh = Instant::now();
+    }
+
+    fn set_error(&mut self, error: String) {
+        self.state.log_lines.push(error.clone());
+        if self.state.log_lines.len() > 200 {
+            let excess = self.state.log_lines.len() - 200;
+            self.state.log_lines.drain(0..excess);
+        }
+        self.state.last_error = Some(error);
+    }
+
+    pub async fn cycle_mode(&mut self) -> Result<()> {
+        let next = match self.state.mode.as_str() {
+            "rule" => "global",
+            "global" => "direct",
+            _ => "rule",
+        };
+        let Some(client) = self.runtime.client.clone() else {
+            return Err(anyhow!("Mihomo 未连接"));
+        };
+        client.set_mode(next).await?;
+        self.status_message = format!("代理模式已切换为 {next}");
+        self.refresh().await;
+        Ok(())
+    }
+
+    pub async fn close_selected_connection(&mut self) -> Result<()> {
+        let Some(connection) = self.state.connections.get(self.selected_connection) else {
+            return Err(anyhow!("没有可关闭的连接"));
+        };
+        let Some(client) = self.runtime.client.clone() else {
+            return Err(anyhow!("Mihomo 未连接"));
+        };
+        client.close_connection(&connection.id).await?;
+        self.status_message = format!("已关闭连接 {}", connection.host);
+        self.refresh().await;
+        Ok(())
+    }
+
+    pub fn delete_selected_subscription(&mut self) -> Result<()> {
+        let Some(subscription) = self.state.subscriptions.get(self.selected_subscription) else {
+            return Err(anyhow!("没有可删除的订阅"));
+        };
+        let Some(store) = self.runtime.store.as_ref() else {
+            return Err(anyhow!("本地存储未连接"));
+        };
+        store.delete_subscription(&subscription.id)?;
+        self.status_message = format!("已删除订阅 {}", subscription.name);
+        self.state.subscriptions.remove(self.selected_subscription);
+        self.selected_subscription = self
+            .selected_subscription
+            .min(self.state.subscriptions.len().saturating_sub(1));
+        Ok(())
     }
 
     async fn refresh_from_client(&mut self, client: &MihomoClient) -> Result<()> {
@@ -231,6 +321,11 @@ impl App {
             .and_then(|value| value.as_str())
             .unwrap_or("rule")
             .to_owned();
+        self.state.tun = config
+            .get("tun")
+            .and_then(|value| value.get("enable"))
+            .and_then(|value| value.as_bool())
+            .unwrap_or(false);
         self.state.routes = client
             .proxy_groups()
             .await?
@@ -240,6 +335,15 @@ impl App {
             .collect();
         let connections = client.connections().await?;
         self.state.connections = parse_connections(&connections);
+        if self.state.connections.len() <= self.selected_connection {
+            self.selected_connection = self.state.connections.len().saturating_sub(1);
+        }
+        if self.page == Page::Logs {
+            let lines = client.logs(80).await?;
+            if !lines.is_empty() {
+                self.state.log_lines = lines;
+            }
+        }
         Ok(())
     }
 
@@ -314,9 +418,7 @@ impl App {
             Page::Providers => self.render_providers(frame, area),
             Page::Connections => self.render_connections(frame, area),
             Page::Logs => self.render_logs(frame, area),
-            Page::Settings => {
-                self.render_placeholder(frame, area, "设置管理将在核心服务接入后启用")
-            }
+            Page::Settings => self.render_settings(frame, area),
         }
     }
 
@@ -387,9 +489,18 @@ impl App {
             .state
             .routes
             .iter()
-            .map(|route| {
+            .enumerate()
+            .map(|(index, route)| {
                 let marker = if route.healthy { "●" } else { "○" };
-                ListItem::new(format!("{marker}  {}  →  {}", route.name, route.node))
+                let selected = if index == self.selected_route {
+                    ">"
+                } else {
+                    " "
+                };
+                ListItem::new(format!(
+                    "{selected}{marker}  {}  →  {}",
+                    route.name, route.node
+                ))
             })
             .collect::<Vec<_>>();
         frame.render_widget(
@@ -403,14 +514,20 @@ impl App {
             .state
             .subscriptions
             .iter()
-            .map(|subscription| {
+            .enumerate()
+            .map(|(index, subscription)| {
                 let state = if subscription.enabled {
                     "启用"
                 } else {
                     "停用"
                 };
+                let selected = if index == self.selected_subscription {
+                    ">"
+                } else {
+                    " "
+                };
                 ListItem::new(format!(
-                    "[{state}]  {}  {}",
+                    "{selected}[{state}]  {}  {}",
                     subscription.name, subscription.updated_at
                 ))
             })
@@ -436,9 +553,15 @@ impl App {
             .state
             .connections
             .iter()
-            .map(|connection| {
+            .enumerate()
+            .map(|(index, connection)| {
+                let selected = if index == self.selected_connection {
+                    ">"
+                } else {
+                    " "
+                };
                 ListItem::new(format!(
-                    "{}  {}  ← {}  {}",
+                    "{selected}{}  {}  ← {}  {}",
                     connection.host, connection.rule, connection.chains, connection.id
                 ))
             })
@@ -455,12 +578,11 @@ impl App {
     }
 
     fn render_logs(&self, frame: &mut Frame<'_>, area: Rect) {
-        let text = self
-            .state
-            .last_error
-            .as_deref()
-            .map(|error| format!("最近错误\n{error}"))
-            .unwrap_or_else(|| "日志流接口将在 Mihomo 日志订阅接入后启用".to_owned());
+        let text = if self.state.log_lines.is_empty() {
+            "暂无日志".to_owned()
+        } else {
+            self.state.log_lines.join("\n")
+        };
         frame.render_widget(
             Paragraph::new(text)
                 .block(Block::default().borders(Borders::ALL).title("日志"))
@@ -469,15 +591,23 @@ impl App {
         );
     }
 
-    fn render_placeholder(&self, frame: &mut Frame<'_>, area: Rect, message: &str) {
-        let paragraph = Paragraph::new(message)
-            .block(
-                Block::default()
-                    .borders(Borders::ALL)
-                    .title(self.page.title()),
-            )
-            .wrap(Wrap { trim: true });
-        frame.render_widget(paragraph, area);
+    fn render_settings(&self, frame: &mut Frame<'_>, area: Rect) {
+        let text = format!(
+            "代理模式  {}\n系统代理  {}\nTUN       {}\n\n按 m 切换代理模式\n按 r 刷新状态",
+            self.state.mode,
+            if self.state.system_proxy {
+                "开启"
+            } else {
+                "关闭"
+            },
+            if self.state.tun { "开启" } else { "关闭" },
+        );
+        frame.render_widget(
+            Paragraph::new(text)
+                .block(Block::default().borders(Borders::ALL).title("设置"))
+                .wrap(Wrap { trim: true }),
+            area,
+        );
     }
 
     fn render_footer(&self, frame: &mut Frame<'_>, area: Rect) {
@@ -508,6 +638,27 @@ impl App {
                     .add_modifier(Modifier::BOLD),
             ),
             Span::raw("刷新   "),
+            Span::styled(
+                "m ",
+                Style::default()
+                    .fg(Color::Yellow)
+                    .add_modifier(Modifier::BOLD),
+            ),
+            Span::raw("模式   "),
+            Span::styled(
+                "Enter ",
+                Style::default()
+                    .fg(Color::Yellow)
+                    .add_modifier(Modifier::BOLD),
+            ),
+            Span::raw("切换节点   "),
+            Span::styled(
+                "x ",
+                Style::default()
+                    .fg(Color::Yellow)
+                    .add_modifier(Modifier::BOLD),
+            ),
+            Span::raw("关闭连接   "),
             Span::styled(message, Style::default().fg(Color::Gray)),
         ]);
         frame.render_widget(Paragraph::new(line), area);
@@ -516,6 +667,9 @@ impl App {
 
 /// Runs the TUI until the user presses `q` or `Esc`.
 pub async fn run(mut app: App) -> Result<App> {
+    if let Some(process) = app.runtime.process.as_ref() {
+        process.start().await?;
+    }
     enable_raw_mode()?;
     let mut stdout = io::stdout();
     execute!(stdout, EnterAlternateScreen)?;
@@ -525,6 +679,9 @@ pub async fn run(mut app: App) -> Result<App> {
     disable_raw_mode()?;
     execute!(terminal.backend_mut(), LeaveAlternateScreen)?;
     terminal.show_cursor()?;
+    if let Some(process) = app.runtime.process.as_ref() {
+        let _ = process.stop().await;
+    }
     result.map(|_| app)
 }
 
@@ -558,9 +715,24 @@ async fn run_loop(terminal: &mut TuiTerminal, app: &mut App) -> Result<()> {
                 app.handle_event(event);
                 match event {
                     AppEvent::Key(KeyCode::Char('r')) => app.refresh().await,
+                    AppEvent::Key(KeyCode::Char('m')) => {
+                        if let Err(error) = app.cycle_mode().await {
+                            app.set_error(error.to_string());
+                        }
+                    }
                     AppEvent::Key(KeyCode::Enter) if app.page == Page::Routes => {
                         if let Err(error) = app.select_current_route().await {
-                            app.state.last_error = Some(error.to_string());
+                            app.set_error(error.to_string());
+                        }
+                    }
+                    AppEvent::Key(KeyCode::Char('x')) if app.page == Page::Connections => {
+                        if let Err(error) = app.close_selected_connection().await {
+                            app.set_error(error.to_string());
+                        }
+                    }
+                    AppEvent::Key(KeyCode::Char('d')) if app.page == Page::Providers => {
+                        if let Err(error) = app.delete_selected_subscription() {
+                            app.set_error(error.to_string());
                         }
                     }
                     _ => {}

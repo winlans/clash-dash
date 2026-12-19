@@ -148,6 +148,28 @@ impl Store {
         Ok(rows.collect::<Result<Vec<_>, _>>()?)
     }
 
+    pub fn upsert_subscription(
+        &self,
+        id: &str,
+        name: &str,
+        url: Option<&str>,
+        enabled: bool,
+        metadata: Option<&serde_json::Value>,
+    ) -> Result<(), StorageError> {
+        let metadata = metadata.map(serde_json::to_string).transpose()?;
+        self.conn.execute(
+            "INSERT INTO subscriptions(id, name, url, enabled, updated_at, metadata) VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT(id) DO UPDATE SET name=excluded.name, url=excluded.url, enabled=excluded.enabled, updated_at=excluded.updated_at, metadata=excluded.metadata",
+            params![id, name, url, enabled as i64, Utc::now().to_rfc3339(), metadata],
+        )?;
+        Ok(())
+    }
+
+    pub fn delete_subscription(&self, id: &str) -> Result<(), StorageError> {
+        self.conn
+            .execute("DELETE FROM subscriptions WHERE id = ?1", [id])?;
+        Ok(())
+    }
+
     pub fn backup_file(
         source: impl AsRef<Path>,
         backup_dir: impl AsRef<Path>,
@@ -194,5 +216,10 @@ mod tests {
             .unwrap();
         assert_eq!(id, 1);
         assert_eq!(s.recent_audit(10).unwrap()[0].action, "update");
+        s.upsert_subscription("demo", "Demo", Some("https://example.com/sub"), true, None)
+            .unwrap();
+        assert_eq!(s.subscriptions().unwrap()[0].name, "Demo");
+        s.delete_subscription("demo").unwrap();
+        assert!(s.subscriptions().unwrap().is_empty());
     }
 }
