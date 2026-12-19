@@ -53,6 +53,10 @@ impl MihomoProcess {
     pub fn config(&self) -> &MihomoProcessConfig {
         &self.config
     }
+
+    pub fn config_path(&self) -> &Path {
+        &self.config.config_path
+    }
     pub async fn state(&self) -> ProcessState {
         let mut guard = self.child.lock().await;
         match guard.as_mut() {

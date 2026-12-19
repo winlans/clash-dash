@@ -17,10 +17,13 @@ async fn main() -> Result<()> {
         env::var_os("CLASH_DASH_MIHOMO_BIN"),
         env::var_os("CLASH_DASH_MIHOMO_CONFIG"),
     ) {
-        app = app.with_process(MihomoProcess::new(MihomoProcessConfig::new(
-            PathBuf::from(binary),
-            PathBuf::from(config_path),
-        )));
+        let config_path = PathBuf::from(config_path);
+        app = app
+            .with_config_path(config_path.clone())
+            .with_process(MihomoProcess::new(MihomoProcessConfig::new(
+                PathBuf::from(binary),
+                config_path,
+            )));
     }
 
     let data_dir = env::var_os("CLASH_DASH_DATA_DIR")

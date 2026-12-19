@@ -26,6 +26,7 @@
 - `Up`、`Down` 选择路由组、订阅或连接
 - `Enter` 在路由页切换节点
 - `m` 切换 Rule、Global 和 Direct 模式
+- `t` 修改配置并切换 TUN，配置了核心进程时自动重启 Mihomo
 - `x` 关闭连接
 - `d` 删除本地订阅记录
 - `r` 刷新 Mihomo、订阅和日志状态

@@ -5,9 +5,11 @@
 //! and makes it straightforward to add an API-backed state provider later.
 
 use std::io::{self, Stdout};
+use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use anyhow::{anyhow, Result};
+use clash_dash_config::{MihomoConfig, TunConfig};
 use clash_dash_mihomo::{MihomoClient, MihomoProcess, ProxyGroup};
 use clash_dash_storage::{Store, Subscription};
 use crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
@@ -119,6 +121,7 @@ pub struct Runtime {
     pub client: Option<MihomoClient>,
     pub store: Option<Store>,
     pub process: Option<MihomoProcess>,
+    pub config_path: Option<PathBuf>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -224,7 +227,13 @@ impl App {
     }
 
     pub fn with_process(mut self, process: MihomoProcess) -> Self {
+        self.runtime.config_path = Some(process.config_path().to_path_buf());
         self.runtime.process = Some(process);
+        self
+    }
+
+    pub fn with_config_path(mut self, path: impl Into<PathBuf>) -> Self {
+        self.runtime.config_path = Some(path.into());
         self
     }
 
@@ -270,6 +279,29 @@ impl App {
         };
         client.set_mode(next).await?;
         self.status_message = format!("代理模式已切换为 {next}");
+        self.refresh().await;
+        Ok(())
+    }
+
+    pub async fn toggle_tun(&mut self) -> Result<()> {
+        let Some(path) = self.runtime.config_path.clone() else {
+            return Err(anyhow!("未配置 Mihomo 配置文件路径"));
+        };
+        let mut config = MihomoConfig::load(&path)?;
+        let enabled = config.tun.as_ref().map(|tun| tun.enable).unwrap_or(false);
+        config.tun = Some(TunConfig {
+            enable: !enabled,
+            ..config.tun.clone().unwrap_or_default()
+        });
+        config.save(&path)?;
+        if let Some(process) = self.runtime.process.as_ref() {
+            process.restart().await?;
+        } else if let Some(client) = self.runtime.client.clone() {
+            client
+                .reload_config(path.to_string_lossy().as_ref(), true)
+                .await?;
+        }
+        self.status_message = format!("TUN 已{}", if !enabled { "开启" } else { "关闭" });
         self.refresh().await;
         Ok(())
     }
@@ -708,6 +740,11 @@ async fn run_loop(terminal: &mut TuiTerminal, app: &mut App) -> Result<()> {
                     AppEvent::Key(KeyCode::Char('r')) => app.refresh().await,
                     AppEvent::Key(KeyCode::Char('m')) => {
                         if let Err(error) = app.cycle_mode().await {
+                            app.set_error(error.to_string());
+                        }
+                    }
+                    AppEvent::Key(KeyCode::Char('t')) => {
+                        if let Err(error) = app.toggle_tun().await {
                             app.set_error(error.to_string());
                         }
                     }

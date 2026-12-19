@@ -42,6 +42,8 @@ pub struct MihomoConfig {
     #[serde(rename = "allow-lan")]
     pub allow_lan: Option<bool>,
     #[serde(default)]
+    pub tun: Option<TunConfig>,
+    #[serde(default)]
     #[serde(rename = "external-controller")]
     pub external_controller: Option<String>,
     #[serde(default)]
@@ -60,6 +62,16 @@ pub struct MihomoConfig {
     #[serde(default)]
     #[serde(flatten)]
     pub(crate) extra: std::collections::BTreeMap<String, serde_yaml::Value>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
+pub struct TunConfig {
+    #[serde(default)]
+    pub enable: bool,
+    #[serde(default)]
+    pub stack: Option<String>,
+    #[serde(default, rename = "auto-route")]
+    pub auto_route: Option<bool>,
 }
 
 impl MihomoConfig {
