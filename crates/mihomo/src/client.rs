@@ -1,0 +1,167 @@
+use crate::error::{Error, Result};
+use reqwest::{Client, Method, RequestBuilder};
+use serde::{de::DeserializeOwned, Deserialize, Serialize};
+use serde_json::Value;
+use std::time::Duration;
+use url::Url;
+
+#[derive(Debug, Clone)]
+pub struct ControllerConfig {
+    pub base_url: Url,
+    pub secret: Option<String>,
+    pub timeout: Duration,
+}
+
+impl ControllerConfig {
+    pub fn new(base_url: impl AsRef<str>) -> Result<Self> {
+        Ok(Self {
+            base_url: Url::parse(base_url.as_ref())?,
+            secret: None,
+            timeout: Duration::from_secs(10),
+        })
+    }
+
+    pub fn with_secret(mut self, secret: impl Into<String>) -> Self {
+        self.secret = Some(secret.into());
+        self
+    }
+
+    pub fn with_timeout(mut self, timeout: Duration) -> Self {
+        self.timeout = timeout;
+        self
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct MihomoClient {
+    http: Client,
+    config: ControllerConfig,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct RuntimeInfo {
+    #[serde(default)]
+    pub version: String,
+    #[serde(default)]
+    pub premium: bool,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct ProxyGroup {
+    pub name: String,
+    #[serde(rename = "type", default)]
+    pub kind: String,
+    #[serde(default)]
+    pub now: Option<String>,
+    #[serde(default)]
+    pub all: Vec<String>,
+}
+
+impl MihomoClient {
+    pub fn new(config: ControllerConfig) -> Result<Self> {
+        let http = Client::builder().timeout(config.timeout).build()?;
+        Ok(Self { http, config })
+    }
+
+    pub fn controller_config(&self) -> &ControllerConfig {
+        &self.config
+    }
+
+    pub async fn health(&self) -> Result<()> {
+        self.request::<Value, ()>(Method::GET, "", None::<&()>)
+            .await
+            .map(|_| ())
+    }
+
+    pub async fn version(&self) -> Result<RuntimeInfo> {
+        self.request(Method::GET, "/version", None::<&()>).await
+    }
+
+    pub async fn proxies(&self) -> Result<Value> {
+        self.request(Method::GET, "/proxies", None::<&()>).await
+    }
+
+    pub async fn proxy_groups(&self) -> Result<Vec<ProxyGroup>> {
+        #[derive(Deserialize)]
+        struct Response {
+            #[serde(default)]
+            proxies: std::collections::HashMap<String, ProxyGroup>,
+        }
+        let response: Response = self.request(Method::GET, "/proxies", None::<&()>).await?;
+        Ok(response.proxies.into_values().collect())
+    }
+
+    pub async fn select_proxy(&self, group: &str, proxy: &str) -> Result<()> {
+        let path = format!("/proxies/{group}");
+        self.request::<Value, _>(
+            Method::PUT,
+            &path,
+            Some(&serde_json::json!({"name": proxy})),
+        )
+        .await
+        .map(|_| ())
+    }
+
+    pub async fn connections(&self) -> Result<Value> {
+        self.request(Method::GET, "/connections", None::<&()>).await
+    }
+
+    pub async fn close_connection(&self, id: &str) -> Result<()> {
+        let path = format!("/connections/{id}");
+        self.request::<Value, _>(Method::DELETE, &path, None::<&()>)
+            .await
+            .map(|_| ())
+    }
+
+    pub async fn config(&self) -> Result<Value> {
+        self.request(Method::GET, "/configs", None::<&()>).await
+    }
+
+    pub async fn reload_config(&self, path: &str, force: bool) -> Result<()> {
+        self.request::<Value, _>(
+            Method::PUT,
+            "/configs",
+            Some(&serde_json::json!({"path": path, "force": force})),
+        )
+        .await
+        .map(|_| ())
+    }
+
+    async fn request<T: DeserializeOwned, B: Serialize + ?Sized>(
+        &self,
+        method: Method,
+        path: &str,
+        body: Option<&B>,
+    ) -> Result<T> {
+        let mut url = self.config.base_url.clone();
+        let endpoint = path.trim_start_matches('/');
+        if !endpoint.is_empty() {
+            url.set_path(&format!(
+                "{}/{}",
+                url.path().trim_end_matches('/'),
+                endpoint
+            ));
+        }
+        let mut request: RequestBuilder = self.http.request(method, url);
+        if let Some(secret) = &self.config.secret {
+            request = request.bearer_auth(secret);
+        }
+        if let Some(body) = body {
+            request = request.json(body);
+        }
+        let response = request.send().await?;
+        let status = response.status();
+        let bytes = response.bytes().await?;
+        if !status.is_success() {
+            return Err(Error::Controller {
+                status: status.as_u16(),
+                body: String::from_utf8_lossy(&bytes).into_owned(),
+            });
+        }
+        if bytes.is_empty() {
+            return serde_json::from_value(Value::Null)
+                .map_err(|e| Error::InvalidState(e.to_string()));
+        }
+        Ok(serde_json::from_slice(&bytes).map_err(|e| Error::InvalidState(e.to_string()))?)
+    }
+}
