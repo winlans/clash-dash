@@ -1,6 +1,9 @@
 //! Platform integrations for user-level system proxy takeover.
 
-use std::path::PathBuf;
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
 use thiserror::Error;
 use tokio::process::Command;
 
@@ -86,7 +89,7 @@ impl SystemProxyManager {
     pub async fn enable(&self) -> Result<()> {
         #[cfg(target_os = "linux")]
         {
-            return linux::enable(&self.endpoint).await;
+            return linux::enable(&self.endpoint, self._state_path.as_deref()).await;
         }
         #[cfg(target_os = "macos")]
         {
@@ -103,7 +106,7 @@ impl SystemProxyManager {
     pub async fn disable(&self) -> Result<()> {
         #[cfg(target_os = "linux")]
         {
-            return linux::disable().await;
+            return linux::disable(self._state_path.as_deref()).await;
         }
         #[cfg(target_os = "macos")]
         {
@@ -147,6 +150,59 @@ async fn command(program: &str, args: &[&str]) -> Result<String> {
 mod linux {
     use super::*;
 
+    const MODE: &str = "org.gnome.system.proxy";
+
+    async fn snapshot(path: &Path) -> Result<()> {
+        let values = serde_json::json!({
+            "mode": command("gsettings", &["get", MODE, "mode"]).await?,
+            "http_host": command("gsettings", &["get", "org.gnome.system.proxy.http", "host"]).await?,
+            "http_port": command("gsettings", &["get", "org.gnome.system.proxy.http", "port"]).await?,
+            "https_host": command("gsettings", &["get", "org.gnome.system.proxy.https", "host"]).await?,
+            "https_port": command("gsettings", &["get", "org.gnome.system.proxy.https", "port"]).await?,
+            "socks_host": command("gsettings", &["get", "org.gnome.system.proxy.socks", "host"]).await?,
+            "socks_port": command("gsettings", &["get", "org.gnome.system.proxy.socks", "port"]).await?,
+        });
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        fs::write(
+            path,
+            serde_json::to_vec_pretty(&values)
+                .map_err(|e| PlatformError::Command(e.to_string()))?,
+        )?;
+        Ok(())
+    }
+
+    async fn restore(path: &Path) -> Result<()> {
+        let bytes = fs::read(path)?;
+        let values: serde_json::Value =
+            serde_json::from_slice(&bytes).map_err(|e| PlatformError::Command(e.to_string()))?;
+        for (schema, key) in [
+            (MODE, "mode"),
+            ("org.gnome.system.proxy.http", "host"),
+            ("org.gnome.system.proxy.http", "port"),
+            ("org.gnome.system.proxy.https", "host"),
+            ("org.gnome.system.proxy.https", "port"),
+            ("org.gnome.system.proxy.socks", "host"),
+            ("org.gnome.system.proxy.socks", "port"),
+        ] {
+            let field = match (schema, key) {
+                (MODE, "mode") => "mode",
+                ("org.gnome.system.proxy.http", "host") => "http_host",
+                ("org.gnome.system.proxy.http", "port") => "http_port",
+                ("org.gnome.system.proxy.https", "host") => "https_host",
+                ("org.gnome.system.proxy.https", "port") => "https_port",
+                ("org.gnome.system.proxy.socks", "host") => "socks_host",
+                _ => "socks_port",
+            };
+            if let Some(value) = values.get(field).and_then(|value| value.as_str()) {
+                command("gsettings", &["set", schema, key, value]).await?;
+            }
+        }
+        let _ = fs::remove_file(path);
+        Ok(())
+    }
+
     pub async fn status() -> Result<ProxyState> {
         if let Ok(mode) = command("gsettings", &["get", "org.gnome.system.proxy", "mode"]).await {
             return Ok(if mode.contains("manual") {
@@ -179,11 +235,16 @@ mod linux {
         ))
     }
 
-    pub async fn enable(endpoint: &ProxyEndpoint) -> Result<()> {
+    pub async fn enable(endpoint: &ProxyEndpoint, state_path: Option<&Path>) -> Result<()> {
         if command("gsettings", &["get", "org.gnome.system.proxy", "mode"])
             .await
             .is_ok()
         {
+            if let Some(path) = state_path {
+                if !path.exists() {
+                    snapshot(path).await?;
+                }
+            }
             command(
                 "gsettings",
                 &["set", "org.gnome.system.proxy", "mode", "manual"],
@@ -301,11 +362,16 @@ mod linux {
         Ok(())
     }
 
-    pub async fn disable() -> Result<()> {
+    pub async fn disable(state_path: Option<&Path>) -> Result<()> {
         if command("gsettings", &["get", "org.gnome.system.proxy", "mode"])
             .await
             .is_ok()
         {
+            if let Some(path) = state_path {
+                if path.exists() {
+                    return restore(path).await;
+                }
+            }
             command(
                 "gsettings",
                 &["set", "org.gnome.system.proxy", "mode", "none"],

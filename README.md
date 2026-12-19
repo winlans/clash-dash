@@ -36,6 +36,8 @@ cargo run -p clash-dash
 
 TUI 操作支持页面切换、节点切换、代理模式切换、TUN 切换、系统代理接管、连接关闭、订阅记录删除和状态刷新。完整快捷键见 [docs/TASK_BREAKDOWN.md](docs/TASK_BREAKDOWN.md)。
 
+系统代理接管使用当前平台的用户级设置。Linux 优先使用 GNOME `gsettings`，没有 GNOME 配置接口时使用 KDE `kwriteconfig6`。macOS 使用 `networksetup`，Windows 使用当前用户的 Internet Settings。Linux GNOME 接管前的设置会保存并在关闭接管时恢复。
+
 ## 预期目录
 
 - `server` Rust 管理服务与 Mihomo 适配层
