@@ -1,0 +1,14 @@
+[workspace]
+resolver = "2"
+members = ["crates/tui", "crates/config", "crates/storage"]
+
+[workspace.package]
+edition = "2021"
+version = "0.1.0"
+license = "MIT"
+
+[workspace.dependencies]
+anyhow = "1"
+crossterm = "0.28"
+ratatui = "0.29"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "time", "sync"] }
