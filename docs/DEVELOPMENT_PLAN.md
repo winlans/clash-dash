@@ -97,14 +97,14 @@ Clash Dash 作为 Mihomo 的管理面板与控制层，首期以 TUI 为主要�
 
 ### 4.1 推荐技术栈
 
-- 核心服务使用 Go
+- 核心服务使用 Rust
 - Mihomo 作为独立子进程运行，通过 External Controller 和配置文件通信
-- HTTP API 使用 REST，实时数据使用 WebSocket 或 Server-Sent Events
-- Web 使用 React、TypeScript、Vite 和 TanStack Query
-- TUI 使用 Bubble Tea、Bubbles 和 Lip Gloss
-- 本地数据使用 SQLite，配置文件仍保持 YAML 可导入和可导出
-- 日志使用结构化 JSON，默认保留滚动文件
-- 构建和发布使用 GoReleaser 与 GitHub Actions
+- HTTP API 使用 Axum 提供 REST，实时数据使用 WebSocket 或 Server-Sent Events
+- Web 后续使用 React、TypeScript、Vite 和 TanStack Query
+- TUI 使用 Ratatui、Crossterm 和 Tokio
+- 本地数据使用 SQLite，通过 SQLx 或 rusqlite 访问，配置文件仍保持 YAML 可导入和可导出
+- 日志使用 tracing 和 tracing-subscriber，支持结构化日志与滚动文件
+- 构建和发布使用 Cargo、Cross 或 cargo-zigbuild 与 GitHub Actions
 
 ### 4.2 进程模型
 
@@ -148,7 +148,7 @@ TUI ──────────┘                              │
 
 ### 阶段 0，项目基线，1 周
 
-- 创建 Go workspace、Web workspace 和 TUI workspace
+- 创建 Rust workspace、Web workspace 和 TUI workspace
 - 固化配置目录、运行目录和数据目录
 - 明确 Mihomo 版本策略与 External Controller 兼容矩阵
 - 记录 BOWel 功能对照表
@@ -252,4 +252,4 @@ BOWel 的官方资料显示其核心能力包含 Mihomo 客户端、路由组、
 
 ## 10. 首个迭代建议
 
-第一轮先实现阶段 0 和阶段 1，并提供一个可运行的本地服务。下一轮再实现 Web MVP 和 TUI MVP。这样可以先验证 Mihomo 控制器兼容性、配置回滚和跨入口 API，再投入页面与终端交互细节。
+第一轮先实现阶段 0 和阶段 1，并提供一个可运行的 Rust 本地服务。下一轮再实现 Web MVP 和 TUI MVP。这样可以先验证 Mihomo 控制器兼容性、配置回滚和跨入口 API，再投入页面与终端交互细节。
