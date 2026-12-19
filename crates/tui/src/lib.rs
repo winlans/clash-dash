@@ -114,20 +114,11 @@ impl Default for AppState {
     }
 }
 
+#[derive(Default)]
 pub struct Runtime {
     pub client: Option<MihomoClient>,
     pub store: Option<Store>,
     pub process: Option<MihomoProcess>,
-}
-
-impl Default for Runtime {
-    fn default() -> Self {
-        Self {
-            client: None,
-            store: None,
-            process: None,
-        }
-    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -330,7 +321,7 @@ impl App {
             .proxy_groups()
             .await?
             .into_iter()
-            .filter(|group| is_route_group(group))
+            .filter(is_route_group)
             .map(route_from_group)
             .collect();
         let connections = client.connections().await?;

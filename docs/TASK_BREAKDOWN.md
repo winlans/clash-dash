@@ -16,9 +16,20 @@
 | T1 | Mihomo 核心适配 | 子 Agent A | 已完成 | 进程管理、External Controller 客户端 |
 | T2 | TUI 框架 | 子 Agent B | 已完成 | 终端事件循环、页面路由、总览页骨架 |
 | T3 | 配置与存储 | 子 Agent C | 已完成 | Serde 配置模型、SQLite、备份恢复 |
-| T4 | TUI 业务页面 | 主 Agent | 进行中 | 节点、路由、订阅、日志和连接页面 |
+| T4 | TUI 业务页面 | 主 Agent | 已完成 | 节点、路由、订阅、日志和连接页面 |
 | T5 | 网络能力 | 主 Agent | 待开始 | 系统代理、TUN、DNS、LAN 和额外端口 |
 | T6 | Web 管理端 | 后续阶段 | 暂缓 | Axum API、Web UI |
+
+## T4 操作说明
+
+- `Tab` 和方向键切换页面
+- `Up`、`Down` 选择路由组、订阅或连接
+- `Enter` 在路由页切换节点
+- `m` 切换 Rule、Global 和 Direct 模式
+- `x` 关闭连接
+- `d` 删除本地订阅记录
+- `r` 刷新 Mihomo、订阅和日志状态
+- `q` 或 `Esc` 退出并停止由 Clash Dash 启动的 Mihomo
 
 ## T0 工程基线与公共模型
 

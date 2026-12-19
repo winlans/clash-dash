@@ -207,6 +207,6 @@ impl MihomoClient {
             return serde_json::from_value(Value::Null)
                 .map_err(|e| Error::InvalidState(e.to_string()));
         }
-        Ok(serde_json::from_slice(&bytes).map_err(|e| Error::InvalidState(e.to_string()))?)
+        serde_json::from_slice(&bytes).map_err(|e| Error::InvalidState(e.to_string()))
     }
 }

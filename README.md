@@ -34,6 +34,8 @@ CLASH_DASH_MIHOMO_CONFIG=/path/to/config.yaml \
 cargo run -p clash-dash
 ```
 
+TUI 操作支持页面切换、节点切换、代理模式切换、连接关闭、订阅记录删除和状态刷新。完整快捷键见 [docs/TASK_BREAKDOWN.md](docs/TASK_BREAKDOWN.md)。
+
 ## 预期目录
 
 - `server` Rust 管理服务与 Mihomo 适配层
