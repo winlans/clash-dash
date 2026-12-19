@@ -1,0 +1,13 @@
+[package]
+name = "clash-dash"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+tokio.workspace = true
+url.workspace = true
+clash-dash-mihomo = { path = "../mihomo" }
+clash-dash-storage = { path = "../storage" }
+clash-dash-tui = { path = "../tui" }
