@@ -25,6 +25,13 @@ CLASH_DASH_CONTROLLER_UNIX=/run/user/1000/mihomo.sock \
 cargo run -p clash-dash
 ```
 
+树莓派部署可以使用：
+
+```bash
+scripts/deploy-raspi.sh
+ssh raspi '~/.local/bin/clash-dash'
+```
+
 可以通过环境变量覆盖连接地址和数据目录。
 
 ```bash
