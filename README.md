@@ -40,13 +40,30 @@ CLASH_DASH_DATA_DIR=$HOME/.local/share/clash-dash \
 cargo run -p clash-dash
 ```
 
-如果希望由 Clash Dash 负责启动 Mihomo，可以额外提供核心二进制和配置文件。
+发布包会携带匹配平台的 Mihomo 核心。Mihomo 作为独立进程运行，Clash Dash 负责启动和管理它。
+
+Linux 构建包含 Mihomo 的发布包：
+
+```bash
+scripts/package-linux.sh
+```
+
+运行前需要准备配置：
+
+```bash
+mkdir -p ~/.config/clash-dash
+cp config.example.yaml ~/.config/clash-dash/config.yaml
+```
+
+如果希望显式指定 Mihomo 核心和配置文件，也可以使用环境变量：
 
 ```bash
 CLASH_DASH_MIHOMO_BIN=/path/to/mihomo \
 CLASH_DASH_MIHOMO_CONFIG=/path/to/config.yaml \
 cargo run -p clash-dash
 ```
+
+Mihomo 使用 GPL-3.0 许可证，发布包需要同时携带其许可证和对应源码获取信息。Clash Dash 自身代码与 Mihomo 核心保持进程隔离。
 
 TUI 操作支持页面切换、节点切换、代理模式切换、TUN 切换、系统代理接管、连接关闭、订阅记录删除和状态刷新。完整快捷键见 [docs/TASK_BREAKDOWN.md](docs/TASK_BREAKDOWN.md)。
 

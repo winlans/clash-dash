@@ -17,17 +17,22 @@ async fn main() -> Result<()> {
     let config = ControllerConfig::new(controller)?;
     app = app.with_client(MihomoClient::new(config)?);
 
-    if let (Some(binary), Some(config_path)) = (
-        env::var_os("CLASH_DASH_MIHOMO_BIN"),
-        env::var_os("CLASH_DASH_MIHOMO_CONFIG"),
-    ) {
-        let config_path = PathBuf::from(config_path);
-        app = app
-            .with_config_path(config_path.clone())
-            .with_process(MihomoProcess::new(MihomoProcessConfig::new(
-                PathBuf::from(binary),
-                config_path,
-            )));
+    let binary = env::var_os("CLASH_DASH_MIHOMO_BIN")
+        .map(PathBuf::from)
+        .or_else(discover_mihomo_binary);
+    let config_path = env::var_os("CLASH_DASH_MIHOMO_CONFIG")
+        .map(PathBuf::from)
+        .or_else(default_config_path);
+    if let (Some(binary), Some(config_path)) = (binary, config_path) {
+        if binary.exists() && config_path.exists() {
+            let config_path = PathBuf::from(config_path);
+            app = app
+                .with_config_path(config_path.clone())
+                .with_process(MihomoProcess::new(MihomoProcessConfig::new(
+                    binary,
+                    config_path,
+                )));
+        }
     }
 
     let data_dir = env::var_os("CLASH_DASH_DATA_DIR")
@@ -68,4 +73,19 @@ fn discover_controller() -> Option<String> {
         .into_iter()
         .find(|path| path.exists())
         .map(|path| format!("unix://{}", path.display()))
+}
+
+fn discover_mihomo_binary() -> Option<PathBuf> {
+    let current = std::env::current_exe().ok()?;
+    let candidates = [
+        current.parent()?.join("mihomo"),
+        current.parent()?.join("../lib/clash-dash/mihomo"),
+        PathBuf::from("/usr/lib/clash-dash/mihomo"),
+        PathBuf::from("/usr/local/lib/clash-dash/mihomo"),
+    ];
+    candidates.into_iter().find(|path| path.is_file())
+}
+
+fn default_config_path() -> Option<PathBuf> {
+    Some(PathBuf::from(env::var_os("HOME")?).join(".config/clash-dash/config.yaml"))
 }

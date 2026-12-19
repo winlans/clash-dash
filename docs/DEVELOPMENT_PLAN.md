@@ -99,6 +99,7 @@ Clash Dash 作为 Mihomo 的管理面板与控制层，首期以 TUI 为主要�
 
 - 核心服务使用 Rust
 - Mihomo 作为独立子进程运行，通过 External Controller 和配置文件通信
+- 发布包携带对应平台的 Mihomo 核心，运行时仍以独立子进程方式启动
 - HTTP API 使用 Axum 提供 REST，实时数据使用 WebSocket 或 Server-Sent Events
 - Web 后续使用 React、TypeScript、Vite 和 TanStack Query
 - TUI 使用 Ratatui、Crossterm 和 Tokio
