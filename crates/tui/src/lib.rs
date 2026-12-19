@@ -11,6 +11,7 @@ use std::time::{Duration, Instant};
 use anyhow::{anyhow, Result};
 use clash_dash_config::{MihomoConfig, TunConfig};
 use clash_dash_mihomo::{MihomoClient, MihomoProcess, ProxyGroup};
+use clash_dash_platform::{ProxyState, SystemProxyManager};
 use clash_dash_storage::{Store, Subscription};
 use crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use crossterm::execute;
@@ -122,6 +123,7 @@ pub struct Runtime {
     pub store: Option<Store>,
     pub process: Option<MihomoProcess>,
     pub config_path: Option<PathBuf>,
+    pub proxy_manager: Option<SystemProxyManager>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -237,12 +239,25 @@ impl App {
         self
     }
 
+    pub fn with_proxy_manager(mut self, manager: SystemProxyManager) -> Self {
+        self.runtime.proxy_manager = Some(manager);
+        self
+    }
+
     pub async fn refresh(&mut self) {
         self.state.last_error = None;
         if let Some(store) = self.runtime.store.as_ref() {
             match store.subscriptions() {
                 Ok(items) => self.state.subscriptions = items,
                 Err(error) => self.state.last_error = Some(error.to_string()),
+            }
+        }
+        if let Some(manager) = self.runtime.proxy_manager.as_ref() {
+            match manager.status().await {
+                Ok(ProxyState::Enabled) => self.state.system_proxy = true,
+                Ok(ProxyState::Disabled) => self.state.system_proxy = false,
+                Ok(ProxyState::Unknown) => {}
+                Err(error) => self.set_error(error.to_string()),
             }
         }
         let Some(client) = self.runtime.client.clone() else {
@@ -303,6 +318,20 @@ impl App {
         }
         self.status_message = format!("TUN 已{}", if !enabled { "开启" } else { "关闭" });
         self.refresh().await;
+        Ok(())
+    }
+
+    pub async fn toggle_system_proxy(&mut self) -> Result<()> {
+        let Some(manager) = self.runtime.proxy_manager.clone() else {
+            return Err(anyhow!("当前平台没有可用的系统代理适配器"));
+        };
+        let state = manager.toggle().await?;
+        self.state.system_proxy = state == ProxyState::Enabled;
+        self.status_message = if self.state.system_proxy {
+            "系统代理已开启".to_owned()
+        } else {
+            "系统代理已关闭".to_owned()
+        };
         Ok(())
     }
 
@@ -669,6 +698,13 @@ impl App {
             ),
             Span::raw("模式   "),
             Span::styled(
+                "p ",
+                Style::default()
+                    .fg(Color::Yellow)
+                    .add_modifier(Modifier::BOLD),
+            ),
+            Span::raw("系统代理   "),
+            Span::styled(
                 "Enter ",
                 Style::default()
                     .fg(Color::Yellow)
@@ -745,6 +781,11 @@ async fn run_loop(terminal: &mut TuiTerminal, app: &mut App) -> Result<()> {
                     }
                     AppEvent::Key(KeyCode::Char('t')) => {
                         if let Err(error) = app.toggle_tun().await {
+                            app.set_error(error.to_string());
+                        }
+                    }
+                    AppEvent::Key(KeyCode::Char('p')) => {
+                        if let Err(error) = app.toggle_system_proxy().await {
                             app.set_error(error.to_string());
                         }
                     }

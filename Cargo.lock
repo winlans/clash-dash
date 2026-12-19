@@ -207,6 +207,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "clash-dash-mihomo",
+ "clash-dash-platform",
  "clash-dash-storage",
  "clash-dash-tui",
  "tokio",
@@ -238,6 +239,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "clash-dash-platform"
+version = "0.1.0"
+dependencies = [
+ "thiserror",
+ "tokio",
+]
+
+[[package]]
 name = "clash-dash-storage"
 version = "0.1.0"
 dependencies = [
@@ -255,6 +264,7 @@ dependencies = [
  "anyhow",
  "clash-dash-config",
  "clash-dash-mihomo",
+ "clash-dash-platform",
  "clash-dash-storage",
  "crossterm",
  "ratatui",

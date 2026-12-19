@@ -34,7 +34,7 @@ CLASH_DASH_MIHOMO_CONFIG=/path/to/config.yaml \
 cargo run -p clash-dash
 ```
 
-TUI 操作支持页面切换、节点切换、代理模式切换、TUN 切换、连接关闭、订阅记录删除和状态刷新。完整快捷键见 [docs/TASK_BREAKDOWN.md](docs/TASK_BREAKDOWN.md)。
+TUI 操作支持页面切换、节点切换、代理模式切换、TUN 切换、系统代理接管、连接关闭、订阅记录删除和状态刷新。完整快捷键见 [docs/TASK_BREAKDOWN.md](docs/TASK_BREAKDOWN.md)。
 
 ## 预期目录
 

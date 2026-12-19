@@ -12,4 +12,5 @@ tokio.workspace = true
 serde_json.workspace = true
 clash-dash-config = { path = "../config" }
 clash-dash-mihomo = { path = "../mihomo" }
+clash-dash-platform = { path = "../platform" }
 clash-dash-storage = { path = "../storage" }

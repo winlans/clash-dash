@@ -2,6 +2,7 @@ use std::{env, path::PathBuf};
 
 use anyhow::Result;
 use clash_dash_mihomo::{ControllerConfig, MihomoClient, MihomoProcess, MihomoProcessConfig};
+use clash_dash_platform::{ProxyEndpoint, SystemProxyManager};
 use clash_dash_storage::Store;
 use clash_dash_tui::{run, App};
 
@@ -29,6 +30,21 @@ async fn main() -> Result<()> {
     let data_dir = env::var_os("CLASH_DASH_DATA_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("data"));
+    let http_port = env::var("CLASH_DASH_HTTP_PORT")
+        .ok()
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(7890);
+    let socks_port = env::var("CLASH_DASH_SOCKS_PORT")
+        .ok()
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(7891);
+    let proxy = SystemProxyManager::new(ProxyEndpoint {
+        host: "127.0.0.1".to_owned(),
+        http_port,
+        socks_port,
+    })
+    .with_state_path(data_dir.join("system-proxy.json"));
+    app = app.with_proxy_manager(proxy);
     let store = Store::open(data_dir.join("clash-dash.db"))?;
     app = app.with_store(store);
 
