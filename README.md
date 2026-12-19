@@ -18,6 +18,13 @@ Clash Dash 是一个面向 Mihomo（Clash Meta）的 TUI 管理项目，Web 管�
 cargo run -p clash-dash
 ```
 
+Linux 也支持 Mihomo 的 Unix Socket 控制器。
+
+```bash
+CLASH_DASH_CONTROLLER_UNIX=/run/user/1000/mihomo.sock \
+cargo run -p clash-dash
+```
+
 可以通过环境变量覆盖连接地址和数据目录。
 
 ```bash

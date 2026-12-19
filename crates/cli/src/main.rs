@@ -8,8 +8,9 @@ use clash_dash_tui::{run, App};
 
 #[tokio::main]
 async fn main() -> Result<()> {
-    let controller =
-        env::var("CLASH_DASH_CONTROLLER").unwrap_or_else(|_| "http://127.0.0.1:9090".to_owned());
+    let controller = env::var("CLASH_DASH_CONTROLLER")
+        .or_else(|_| env::var("CLASH_DASH_CONTROLLER_UNIX").map(|path| format!("unix://{path}")))
+        .unwrap_or_else(|_| "http://127.0.0.1:9090".to_owned());
     let mut app = App::default();
     let config = ControllerConfig::new(controller)?;
     app = app.with_client(MihomoClient::new(config)?);

@@ -390,7 +390,7 @@ impl App {
         if self.state.connections.len() <= self.selected_connection {
             self.selected_connection = self.state.connections.len().saturating_sub(1);
         }
-        if self.page == Page::Logs {
+        if self.page == Page::Logs && client.controller_config().unix_socket.is_none() {
             let lines = client.logs(80).await?;
             if !lines.is_empty() {
                 self.state.log_lines = lines;
