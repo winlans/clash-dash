@@ -25,7 +25,7 @@ CLASH_DASH_CONTROLLER_UNIX=/run/user/1000/mihomo.sock \
 cargo run -p clash-dash
 ```
 
-树莓派部署可以使用：
+树莓派部署可以使用一条命令完成。脚本会自动读取本机 BOWel 的启用订阅 URL，生成树莓派配置，安装 Mihomo，构建 Clash Dash，创建并启用 systemd 服务：
 
 ```bash
 scripts/deploy-raspi.sh
