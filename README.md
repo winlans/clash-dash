@@ -32,6 +32,8 @@ scripts/deploy-raspi.sh
 ssh raspi '~/.local/bin/clash-dash'
 ```
 
+树莓派部署脚本会自动安装并启用用户级 systemd 服务 `mihomo.service` 和 `clash-dash.service`。服务文件位于 `deploy/`，不会要求 root 权限。
+
 可以通过环境变量覆盖连接地址和数据目录。
 
 ```bash

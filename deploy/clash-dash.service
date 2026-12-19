@@ -1,0 +1,15 @@
+[Unit]
+Description=Clash Dash TUI
+Requires=mihomo.service
+After=mihomo.service network-online.target
+
+[Service]
+Type=simple
+Environment=CLASH_DASH_CONTROLLER_UNIX=%h/.config/clash-dash/mihomo.sock
+Environment=CLASH_DASH_DATA_DIR=%h/.local/share/clash-dash
+ExecStart=/usr/bin/script -qefc %h/.local/bin/clash-dash %h/.local/share/clash-dash/tui.log
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

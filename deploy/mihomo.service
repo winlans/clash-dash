@@ -1,0 +1,13 @@
+[Unit]
+Description=Mihomo proxy core for Clash Dash
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/mihomo -d %h/.config/clash-dash -f %h/.config/clash-dash/config.yaml
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target
