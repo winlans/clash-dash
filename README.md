@@ -12,7 +12,7 @@ Clash Dash 是一个面向 Mihomo（Clash Meta）的 TUI 管理项目，Web 管�
 
 ## 预期目录
 
-- `server` Go 管理服务与 Mihomo 适配层
+- `server` Rust 管理服务与 Mihomo 适配层
 - `web` React Web 管理界面
 - `tui` 终端管理界面
 - `shared` API 类型、配置模型与测试夹具
