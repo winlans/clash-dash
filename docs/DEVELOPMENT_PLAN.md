@@ -23,7 +23,6 @@ Clash Dash 作为 Mihomo 的管理面板与控制层，提供 Web 和 TUI 两种
 
 - Android 和 iOS 客户端
 - 桌面托盘和原生窗口
-- MCP Agent 控制
 - 服务包市场和皮肤市场
 - 多用户云端账户体系
 - 复杂的跨主机集群编排
@@ -235,11 +234,11 @@ TUI ──────────┘                              │
 
 ### P2
 
-MCP、服务包、开发工具代理、下载源测速、皮肤系统、移动端和多实例编排。
+服务包、开发工具代理、下载源测速、皮肤系统、移动端和多实例编排。
 
 ## 9. BOWel 参考与合规事项
 
-BOWel 的官方资料显示其核心能力包含 Mihomo 客户端、路由组、连接、Providers、TUI、daemon、TUN、网关模式和 MCP。Clash Dash 只借鉴公开的产品能力和交互目标，不复制 BOWel 的源代码、界面资源、文案或品牌资产。
+BOWel 的官方资料显示其核心能力包含 Mihomo 客户端、路由组、连接、Providers、TUI、daemon、TUN 和网关模式。Clash Dash 只借鉴公开的产品能力和交互目标，不复制 BOWel 的源代码、界面资源、文案或品牌资产。
 
 开发开始前需要确认 BOWel 当前版本的许可证要求。官方仓库标注 BOWel 使用 PolyForm Noncommercial License 1.0.0，Mihomo 核心使用 GPL-3.0。若项目用于商业场景，需要完成许可证审查并确认依赖分发方式。
 
