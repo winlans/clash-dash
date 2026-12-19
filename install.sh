@@ -2,7 +2,7 @@
 set -eu
 
 # Install Clash Dash and the matching Mihomo core from a GitHub Release.
-# Usage: curl -fsSL https://raw.githubusercontent.com/OWNER/REPO/main/install.sh | sh
+# Usage: curl -fsSL https://raw.githubusercontent.com/OWNER/REPO/main/install.sh | CLASH_DASH_REPO=OWNER/REPO sh
 
 REPO="${CLASH_DASH_REPO:-OWNER/REPO}"
 VERSION="${CLASH_DASH_VERSION:-latest}"
