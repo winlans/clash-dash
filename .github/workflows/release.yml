@@ -25,6 +25,8 @@ jobs:
             target: darwin-amd64
           - runner: macos-14
             target: darwin-arm64
+          - runner: windows-latest
+            target: windows-amd64
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable

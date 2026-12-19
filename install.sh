@@ -21,6 +21,7 @@ case "$OS:$ARCH" in
   linux:armv7l|linux:armv7) TARGET=linux-armv7 ;;
   darwin:x86_64|darwin:amd64) TARGET=darwin-amd64 ;;
   darwin:arm64) TARGET=darwin-arm64 ;;
+  mingw*:x86_64|msys*:x86_64|cygwin*:x86_64) TARGET=windows-amd64 ;;
   *) fail "unsupported platform: $OS $ARCH" ;;
 esac
 
@@ -58,21 +59,39 @@ fi
 
 mkdir -p "$PREFIX/bin" "$PREFIX/lib/clash-dash" "$HOME/.config/clash-dash" "$HOME/.local/share/clash-dash"
 if [ "$LOCAL_BUILD" = 1 ]; then
-  install -m 0755 "$SCRIPT_DIR/target/release/clash-dash" "$PREFIX/bin/clash-dash"
-  install -m 0755 "$SCRIPT_DIR/.install-mihomo/mihomo" "$PREFIX/lib/clash-dash/mihomo"
+  if [ "$TARGET" = windows-amd64 ]; then
+    install -m 0755 "$SCRIPT_DIR/target/release/clash-dash.exe" "$PREFIX/bin/clash-dash.exe"
+    install -m 0755 "$SCRIPT_DIR/.install-mihomo/mihomo.exe" "$PREFIX/lib/clash-dash/mihomo.exe"
+  else
+    install -m 0755 "$SCRIPT_DIR/target/release/clash-dash" "$PREFIX/bin/clash-dash"
+    install -m 0755 "$SCRIPT_DIR/.install-mihomo/mihomo" "$PREFIX/lib/clash-dash/mihomo"
+  fi
   rm -rf "$SCRIPT_DIR/.install-mihomo"
 else
   tar -xzf "$TMP/$ASSET" -C "$TMP"
-  install -m 0755 "$TMP/clash-dash" "$PREFIX/bin/clash-dash"
+  if [ "$TARGET" = windows-amd64 ]; then
+    install -m 0755 "$TMP/clash-dash.exe" "$PREFIX/bin/clash-dash.exe"
+  else
+    install -m 0755 "$TMP/clash-dash" "$PREFIX/bin/clash-dash"
+  fi
+if [ "$TARGET" = windows-amd64 ]; then
+  install -m 0755 "$TMP/mihomo.exe" "$PREFIX/lib/clash-dash/mihomo.exe"
+else
   install -m 0755 "$TMP/mihomo" "$PREFIX/lib/clash-dash/mihomo"
+fi
 fi
 
 if [ ! -f "$HOME/.config/clash-dash/config.yaml" ]; then
+  if [ "$TARGET" = windows-amd64 ]; then
+    CONTROLLER_LINE='external-controller: 127.0.0.1:9090'
+  else
+    CONTROLLER_LINE="external-controller-unix: $HOME/.config/clash-dash/mihomo.sock"
+  fi
   cat > "$HOME/.config/clash-dash/config.yaml" <<EOF
 mixed-port: 7890
 mode: rule
 allow-lan: false
-external-controller-unix: $HOME/.config/clash-dash/mihomo.sock
+$CONTROLLER_LINE
 log-level: info
 EOF
 fi
