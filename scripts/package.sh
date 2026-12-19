@@ -34,5 +34,9 @@ if [ "$TARGET" = windows-amd64 ]; then
 else
   tar -czf "$OUT.tar.gz" -C "$OUT" clash-dash mihomo
 fi
-sha256sum "$OUT.tar.gz" > "$OUT.tar.gz.sha256"
+if command -v sha256sum >/dev/null 2>&1; then
+  sha256sum "$OUT.tar.gz" > "$OUT.tar.gz.sha256"
+else
+  shasum -a 256 "$OUT.tar.gz" > "$OUT.tar.gz.sha256"
+fi
 printf 'created %s.tar.gz\n' "$OUT"
