@@ -1,6 +1,6 @@
 # Clash Dash
 
-Clash Dash 是一个面向 Mihomo（Clash Meta）的 Web 与 TUI 管理项目。
+Clash Dash 是一个面向 Mihomo（Clash Meta）的 TUI 管理项目，Web 管理端规划在后续阶段实现。
 
 项目目标是提供统一的本地或远程管理服务，支持代理节点、路由组、订阅、规则、连接、日志、系统代理和 TUN 等能力。产品设计参考 BOWel 的核心使用体验，但实现保持独立，并优先采用可复用的 Mihomo External Controller 能力。
 
