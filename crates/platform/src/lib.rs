@@ -1,9 +1,8 @@
 //! Platform integrations for user-level system proxy takeover.
 
-use std::{
-    fs,
-    path::{Path, PathBuf},
-};
+use std::path::PathBuf;
+#[cfg(target_os = "linux")]
+use std::{fs, path::Path};
 use thiserror::Error;
 use tokio::process::Command;
 
@@ -413,8 +412,8 @@ mod macos {
     }
 
     pub async fn status(service: Option<&str>) -> Result<ProxyState> {
-        let service = service(service).await?;
-        let value = command("networksetup", &["-getwebproxy", &service]).await?;
+        let service_name = service(service).await?;
+        let value = command("networksetup", &["-getwebproxy", &service_name]).await?;
         Ok(if value.contains("Enabled: Yes") {
             ProxyState::Enabled
         } else {
@@ -423,12 +422,12 @@ mod macos {
     }
 
     pub async fn enable(endpoint: &ProxyEndpoint, configured_service: Option<&str>) -> Result<()> {
-        let service = service(configured_service).await?;
+        let service_name = service(configured_service).await?;
         command(
             "networksetup",
             &[
                 "-setwebproxy",
-                &service,
+                &service_name,
                 &endpoint.host,
                 &endpoint.http_port.to_string(),
             ],
@@ -438,7 +437,7 @@ mod macos {
             "networksetup",
             &[
                 "-setsecurewebproxy",
-                &service,
+                &service_name,
                 &endpoint.host,
                 &endpoint.http_port.to_string(),
             ],
@@ -448,18 +447,20 @@ mod macos {
             "networksetup",
             &[
                 "-setsocksfirewallproxy",
-                &service,
+                &service_name,
                 &endpoint.host,
                 &endpoint.socks_port.to_string(),
             ],
         )
         .await?;
-        command("networksetup", &["-setwebproxystate", &service, "on"]).await
+        command("networksetup", &["-setwebproxystate", &service_name, "on"])
+            .await
+            .map(|_| ())
     }
 
     pub async fn disable(configured_service: Option<&str>) -> Result<()> {
-        let service = service(configured_service).await?;
-        command("networksetup", &["-setwebproxystate", &service, "off"])
+        let service_name = service(configured_service).await?;
+        command("networksetup", &["-setwebproxystate", &service_name, "off"])
             .await
             .map(|_| ())
     }
