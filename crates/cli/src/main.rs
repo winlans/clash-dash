@@ -25,7 +25,6 @@ async fn main() -> Result<()> {
         .or_else(default_config_path);
     if let (Some(binary), Some(config_path)) = (binary, config_path) {
         if binary.exists() && config_path.exists() {
-            let config_path = PathBuf::from(config_path);
             app = app
                 .with_config_path(config_path.clone())
                 .with_process(MihomoProcess::new(MihomoProcessConfig::new(
