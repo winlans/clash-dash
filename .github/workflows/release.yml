@@ -23,7 +23,7 @@ jobs:
             target: linux-arm64
           - runner: macos-13
             target: darwin-amd64
-          - runner: macos-14
+          - runner: macos-13
             target: darwin-arm64
           - runner: windows-latest
             target: windows-amd64
@@ -31,6 +31,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - name: Build release package
+        env:
+          CLASH_DASH_TARGET: ${{ matrix.target }}
         run: |
           scripts/package.sh "dist/${{ matrix.target }}"
       - uses: actions/upload-artifact@v4
