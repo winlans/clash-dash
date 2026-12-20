@@ -34,6 +34,7 @@ jobs:
         env:
           CLASH_DASH_TARGET: ${{ matrix.target }}
           MIHOMO_VERSION: v1.19.35
+        shell: bash
         run: |
           scripts/package.sh "dist/${{ matrix.target }}"
       - uses: actions/upload-artifact@v4
