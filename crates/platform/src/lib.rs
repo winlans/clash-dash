@@ -411,8 +411,8 @@ mod macos {
             .ok_or_else(|| PlatformError::Command("no Wi-Fi or Ethernet service found".to_owned()))
     }
 
-    pub async fn status(service: Option<&str>) -> Result<ProxyState> {
-        let service_name = service(service).await?;
+    pub async fn status(configured_service: Option<&str>) -> Result<ProxyState> {
+        let service_name = service(configured_service).await?;
         let value = command("networksetup", &["-getwebproxy", &service_name]).await?;
         Ok(if value.contains("Enabled: Yes") {
             ProxyState::Enabled
