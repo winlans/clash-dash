@@ -12,10 +12,10 @@ Clash Dash 是一个面向 Mihomo（Clash Meta）的 TUI 管理项目，Web 管�
 
 ## 运行 TUI
 
-发布版本支持一条命令安装 Linux 和 macOS。将 `OWNER/REPO` 替换成项目的 GitHub 仓库地址：
+发布版本支持一条命令安装 Linux、macOS，以及 Windows 的 Git Bash/MSYS2 环境：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/OWNER/REPO/main/install.sh | CLASH_DASH_REPO=OWNER/REPO sh
+curl -fsSL https://raw.githubusercontent.com/winlans/clash-dash/main/install.sh | sh
 ```
 
 安装器会下载 Clash Dash 和匹配架构的 Mihomo，创建默认配置。Linux 上会自动创建并启用用户级 systemd 服务。订阅配置可以在安装前通过发布包配置注入，或由后续 TUI 操作添加。

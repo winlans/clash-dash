@@ -2,9 +2,9 @@
 set -eu
 
 # Install Clash Dash and the matching Mihomo core from a GitHub Release.
-# Usage: curl -fsSL https://raw.githubusercontent.com/OWNER/REPO/main/install.sh | CLASH_DASH_REPO=OWNER/REPO sh
+# Usage: curl -fsSL https://raw.githubusercontent.com/winlans/clash-dash/main/install.sh | sh
 
-REPO="${CLASH_DASH_REPO:-OWNER/REPO}"
+REPO="${CLASH_DASH_REPO:-winlans/clash-dash}"
 VERSION="${CLASH_DASH_VERSION:-latest}"
 PREFIX="${CLASH_DASH_PREFIX:-$HOME/.local}"
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" 2>/dev/null && pwd || true)
@@ -12,6 +12,7 @@ SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" 2>/dev/null && pwd || true)
 fail() { printf 'clash-dash install: %s\n' "$*" >&2; exit 1; }
 command -v curl >/dev/null 2>&1 || fail 'curl is required'
 command -v tar >/dev/null 2>&1 || fail 'tar is required'
+command -v install >/dev/null 2>&1 || fail 'install is required'
 
 OS=$(uname -s | tr '[:upper:]' '[:lower:]')
 ARCH=$(uname -m)
@@ -110,6 +111,11 @@ RestartSec=3
 [Install]
 WantedBy=default.target
 EOF
+  if command -v script >/dev/null 2>&1; then
+    DASH_EXEC="/usr/bin/script -qefc $PREFIX/bin/clash-dash $HOME/.local/share/clash-dash/tui.log"
+  else
+    DASH_EXEC="$PREFIX/bin/clash-dash"
+  fi
   cat > "$HOME/.config/systemd/user/clash-dash.service" <<EOF
 [Unit]
 Description=Clash Dash TUI
@@ -118,7 +124,7 @@ After=mihomo.service
 [Service]
 Environment=CLASH_DASH_CONTROLLER_UNIX=$HOME/.config/clash-dash/mihomo.sock
 Environment=CLASH_DASH_DATA_DIR=$HOME/.local/share/clash-dash
-ExecStart=/usr/bin/script -qefc $PREFIX/bin/clash-dash $HOME/.local/share/clash-dash/tui.log
+ExecStart=$DASH_EXEC
 Restart=on-failure
 RestartSec=5
 [Install]
